@@ -135,7 +135,7 @@
     {
       "name": "three-month",
       "title": "A three-month US Treasury bill paid 4.45% on 24 December 2026, the most since December 2024",
-      "description": "Yield on the 13-week US Treasury bill, % a year, each working day from January 2002 to 24 December 2026.",
+      "description": "Yield on the 13-week US Treasury bill, % a year, each working day since January 2002.",
       "resources": [
         "daily"
       ],
@@ -331,7 +331,7 @@
                 "as": "v"
               },
               {
-                "calculate": "format(datum.v,'.1f') + '%'",
+                "calculate": "format(datum.v,'.2f') + '%'",
                 "as": "lab"
               }
             ],
