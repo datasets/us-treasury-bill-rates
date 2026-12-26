@@ -1,0 +1,756 @@
+{
+  "name": "us-treasury-bill-rates",
+  "title": "US Treasury Bill Rates, Daily",
+  "description": "Lending to the US government for three months paid 4.45% a year on 24 December 2026, up from 3.6% in January and the most since December 2024. Rates on bills from four weeks to a year, each working day since 2002.",
+  "keywords": [
+    "Treasury bill rates",
+    "T-bill rates",
+    "3-month Treasury bill",
+    "T-bill yield",
+    "short-term interest rates",
+    "risk-free rate",
+    "US Treasury"
+  ],
+  "licenses": [
+    {
+      "name": "US-PD",
+      "title": "Public domain (US government)",
+      "path": "https://www.usa.gov/government-copyright"
+    }
+  ],
+  "sources": [
+    {
+      "title": "US Treasury: Daily Treasury Bill Rates",
+      "path": "https://home.treasury.gov/resource-center/data-chart-center/interest-rates/TextView?type=daily_treasury_bill_rates"
+    }
+  ],
+  "upkeep": {
+    "mode": "living",
+    "refresh": "daily",
+    "maxLagDays": 10,
+    "workflow": ".github/workflows/update.yml",
+    "gate": {
+      "resources": {
+        "daily": {
+          "key": "date",
+          "dateField": "date",
+          "maxKeyLoss": 0
+        }
+      }
+    }
+  },
+  "status": "monitored",
+  "resources": [
+    {
+      "name": "daily",
+      "path": "data/daily.csv",
+      "title": "US Treasury bill rates by day",
+      "mediatype": "text/csv",
+      "encoding": "utf-8",
+      "schema": {
+        "primaryKey": [
+          "date"
+        ],
+        "fields": [
+          {
+            "name": "date",
+            "type": "date",
+            "description": "Working day."
+          },
+          {
+            "name": "yield_4_week",
+            "type": "number",
+            "description": "Yield on a bill with 4 weeks to run, % a year. Compares directly with a bond or a savings account."
+          },
+          {
+            "name": "yield_6_week",
+            "type": "number",
+            "description": "Yield on a bill with 6 weeks to run, % a year. Compares directly with a bond or a savings account. From 18 February 2025."
+          },
+          {
+            "name": "yield_8_week",
+            "type": "number",
+            "description": "Yield on a bill with 8 weeks to run, % a year. Compares directly with a bond or a savings account. From 16 October 2018."
+          },
+          {
+            "name": "yield_13_week",
+            "type": "number",
+            "description": "Yield on a bill with 13 weeks (3 months) to run, % a year. Compares directly with a bond or a savings account."
+          },
+          {
+            "name": "yield_17_week",
+            "type": "number",
+            "description": "Yield on a bill with 17 weeks to run, % a year. Compares directly with a bond or a savings account. From 19 October 2022."
+          },
+          {
+            "name": "yield_26_week",
+            "type": "number",
+            "description": "Yield on a bill with 26 weeks (6 months) to run, % a year. Compares directly with a bond or a savings account."
+          },
+          {
+            "name": "yield_52_week",
+            "type": "number",
+            "description": "Yield on a bill with 52 weeks (one year) to run, % a year. Compares directly with a bond or a savings account. From 3 June 2008."
+          },
+          {
+            "name": "discount_4_week",
+            "type": "number",
+            "description": "The same bill's discount rate, % a year: how bills are quoted in the market. A little lower than the yield."
+          },
+          {
+            "name": "discount_6_week",
+            "type": "number",
+            "description": "The same bill's discount rate, % a year: how bills are quoted in the market. A little lower than the yield. From 18 February 2025."
+          },
+          {
+            "name": "discount_8_week",
+            "type": "number",
+            "description": "The same bill's discount rate, % a year: how bills are quoted in the market. A little lower than the yield. From 16 October 2018."
+          },
+          {
+            "name": "discount_13_week",
+            "type": "number",
+            "description": "The same bill's discount rate, % a year: how bills are quoted in the market. A little lower than the yield."
+          },
+          {
+            "name": "discount_17_week",
+            "type": "number",
+            "description": "The same bill's discount rate, % a year: how bills are quoted in the market. A little lower than the yield. From 19 October 2022."
+          },
+          {
+            "name": "discount_26_week",
+            "type": "number",
+            "description": "The same bill's discount rate, % a year: how bills are quoted in the market. A little lower than the yield."
+          },
+          {
+            "name": "discount_52_week",
+            "type": "number",
+            "description": "The same bill's discount rate, % a year: how bills are quoted in the market. A little lower than the yield. From 3 June 2008."
+          }
+        ]
+      }
+    }
+  ],
+  "views": [
+    {
+      "name": "three-month",
+      "title": "A three-month US Treasury bill paid 4.45% on 24 December 2026, the most since December 2024",
+      "description": "Yield on the 13-week US Treasury bill, % a year, each working day from January 2002 to 24 December 2026.",
+      "resources": [
+        "daily"
+      ],
+      "specType": "vega-lite",
+      "spec": {
+        "width": "container",
+        "height": 330,
+        "transform": [
+          {
+            "calculate": "isDate(datum.date) ? datum.date : toDate(datum.date + 'T00:00:00Z')",
+            "as": "d"
+          },
+          {
+            "calculate": "utcFormat(datum.d, '%Y-%m-%d')",
+            "as": "day"
+          },
+          {
+            "joinaggregate": [
+              {
+                "op": "max",
+                "field": "day",
+                "as": "last"
+              }
+            ]
+          }
+        ],
+        "layer": [
+          {
+            "transform": [
+              {
+                "filter": "isValid(datum.yield_13_week) && datum.yield_13_week !== ''"
+              },
+              {
+                "calculate": "toNumber(datum.yield_13_week)*(1)",
+                "as": "v"
+              }
+            ],
+            "mark": {
+              "type": "line",
+              "strokeWidth": 2,
+              "color": "#111827"
+            },
+            "encoding": {
+              "x": {
+                "field": "d",
+                "type": "temporal",
+                "axis": {
+                  "title": "",
+                  "format": "%Y",
+                  "tickCount": 6,
+                  "grid": false
+                }
+              },
+              "y": {
+                "field": "v",
+                "type": "quantitative",
+                "axis": {
+                  "title": "% a year",
+                  "tickCount": 6
+                },
+                "scale": {
+                  "zero": true,
+                  "nice": true
+                }
+              },
+              "tooltip": [
+                {
+                  "field": "d",
+                  "type": "temporal",
+                  "title": "Day",
+                  "format": "%-d %B %Y"
+                },
+                {
+                  "field": "v",
+                  "type": "quantitative",
+                  "title": "3-month bill, % a year",
+                  "format": ".2f"
+                }
+              ]
+            }
+          },
+          {
+            "transform": [
+              {
+                "filter": "datum.day == '2007-02-26'"
+              },
+              {
+                "calculate": "toNumber(datum.yield_13_week)*(1)",
+                "as": "v"
+              },
+              {
+                "calculate": "'2007: 5.2%'",
+                "as": "lab"
+              }
+            ],
+            "mark": {
+              "type": "text",
+              "fontSize": 13,
+              "fontWeight": 600,
+              "color": "#111827",
+              "align": "center",
+              "dx": 0,
+              "dy": -10
+            },
+            "encoding": {
+              "x": {
+                "field": "d",
+                "type": "temporal",
+                "axis": {
+                  "title": "",
+                  "format": "%Y",
+                  "tickCount": 6,
+                  "grid": false
+                }
+              },
+              "y": {
+                "field": "v",
+                "type": "quantitative",
+                "axis": {
+                  "title": "% a year",
+                  "tickCount": 6
+                },
+                "scale": {
+                  "zero": true,
+                  "nice": true
+                }
+              },
+              "text": {
+                "field": "lab",
+                "type": "nominal"
+              }
+            }
+          },
+          {
+            "transform": [
+              {
+                "filter": "datum.day == '2023-10-06'"
+              },
+              {
+                "calculate": "toNumber(datum.yield_13_week)*(1)",
+                "as": "v"
+              },
+              {
+                "calculate": "'2023: 5.5%'",
+                "as": "lab"
+              }
+            ],
+            "mark": {
+              "type": "text",
+              "fontSize": 13,
+              "fontWeight": 600,
+              "color": "#111827",
+              "align": "right",
+              "dx": -6,
+              "dy": -6
+            },
+            "encoding": {
+              "x": {
+                "field": "d",
+                "type": "temporal",
+                "axis": {
+                  "title": "",
+                  "format": "%Y",
+                  "tickCount": 6,
+                  "grid": false
+                }
+              },
+              "y": {
+                "field": "v",
+                "type": "quantitative",
+                "axis": {
+                  "title": "% a year",
+                  "tickCount": 6
+                },
+                "scale": {
+                  "zero": true,
+                  "nice": true
+                }
+              },
+              "text": {
+                "field": "lab",
+                "type": "nominal"
+              }
+            }
+          },
+          {
+            "transform": [
+              {
+                "filter": "datum.day == datum.last"
+              },
+              {
+                "calculate": "toNumber(datum.yield_13_week)*(1)",
+                "as": "v"
+              },
+              {
+                "calculate": "format(datum.v,'.1f') + '%'",
+                "as": "lab"
+              }
+            ],
+            "mark": {
+              "type": "text",
+              "fontSize": 13,
+              "fontWeight": 600,
+              "color": "#111827",
+              "align": "left",
+              "dx": 5
+            },
+            "encoding": {
+              "x": {
+                "field": "d",
+                "type": "temporal",
+                "axis": {
+                  "title": "",
+                  "format": "%Y",
+                  "tickCount": 6,
+                  "grid": false
+                }
+              },
+              "y": {
+                "field": "v",
+                "type": "quantitative",
+                "axis": {
+                  "title": "% a year",
+                  "tickCount": 6
+                },
+                "scale": {
+                  "zero": true,
+                  "nice": true
+                }
+              },
+              "text": {
+                "field": "lab",
+                "type": "nominal"
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "by-term",
+      "title": "Every US Treasury bill pays more than in January 2026, and longer ones have risen most",
+      "description": "Yield by length of loan, % a year, on 24 December 2026 and on 7 January 2026, when the three-month bill was at its lowest of the year. The scale starts at 3.2%.",
+      "resources": [
+        "daily"
+      ],
+      "specType": "vega-lite",
+      "spec": {
+        "width": "container",
+        "height": 330,
+        "transform": [
+          {
+            "calculate": "isDate(datum.date) ? datum.date : toDate(datum.date + 'T00:00:00Z')",
+            "as": "d"
+          },
+          {
+            "calculate": "utcFormat(datum.d, '%Y-%m-%d')",
+            "as": "day"
+          },
+          {
+            "filter": "datum.day == '2026-12-24' || datum.day == '2026-01-07'"
+          },
+          {
+            "fold": [
+              "yield_4_week",
+              "yield_6_week",
+              "yield_8_week",
+              "yield_13_week",
+              "yield_17_week",
+              "yield_26_week",
+              "yield_52_week"
+            ],
+            "as": [
+              "term",
+              "val"
+            ]
+          },
+          {
+            "calculate": "toNumber(split(datum.term, '_')[1])",
+            "as": "weeks"
+          },
+          {
+            "calculate": "toNumber(datum.val)",
+            "as": "v"
+          },
+          {
+            "calculate": "datum.day == '2026-12-24'",
+            "as": "now"
+          }
+        ],
+        "layer": [
+          {
+            "mark": {
+              "type": "line",
+              "strokeWidth": 2.2,
+              "point": {
+                "size": 45,
+                "filled": true
+              }
+            },
+            "encoding": {
+              "x": {
+                "field": "weeks",
+                "type": "quantitative",
+                "axis": {
+                  "title": "Length of the loan, weeks",
+                  "values": [
+                    4,
+                    13,
+                    26,
+                    52
+                  ],
+                  "grid": false
+                },
+                "scale": {
+                  "domain": [
+                    0,
+                    56
+                  ]
+                }
+              },
+              "y": {
+                "field": "v",
+                "type": "quantitative",
+                "axis": {
+                  "title": "% a year",
+                  "tickCount": 5,
+                  "format": ".1f"
+                },
+                "scale": {
+                  "zero": false,
+                  "domain": [
+                    3.2,
+                    5
+                  ]
+                }
+              },
+              "detail": {
+                "field": "day",
+                "type": "nominal"
+              },
+              "color": {
+                "condition": {
+                  "test": "datum.now",
+                  "value": "#111827"
+                },
+                "value": "#8b929d"
+              },
+              "tooltip": [
+                {
+                  "field": "d",
+                  "type": "temporal",
+                  "title": "Day",
+                  "format": "%-d %B %Y"
+                },
+                {
+                  "field": "weeks",
+                  "type": "quantitative",
+                  "title": "Weeks"
+                },
+                {
+                  "field": "v",
+                  "type": "quantitative",
+                  "title": "% a year",
+                  "format": ".2f"
+                }
+              ]
+            }
+          },
+          {
+            "transform": [
+              {
+                "filter": "datum.day == '2026-12-24' && datum.weeks == 26"
+              },
+              {
+                "calculate": "'24 December 2026'",
+                "as": "lab"
+              }
+            ],
+            "mark": {
+              "type": "text",
+              "fontSize": 13,
+              "fontWeight": 600,
+              "color": "#111827",
+              "align": "center",
+              "dy": -20
+            },
+            "encoding": {
+              "x": {
+                "field": "weeks",
+                "type": "quantitative",
+                "axis": {
+                  "title": "Length of the loan, weeks",
+                  "values": [
+                    4,
+                    13,
+                    26,
+                    52
+                  ],
+                  "grid": false
+                },
+                "scale": {
+                  "domain": [
+                    0,
+                    56
+                  ]
+                }
+              },
+              "y": {
+                "field": "v",
+                "type": "quantitative",
+                "axis": {
+                  "title": "% a year",
+                  "tickCount": 5,
+                  "format": ".1f"
+                },
+                "scale": {
+                  "zero": false,
+                  "domain": [
+                    3.2,
+                    5
+                  ]
+                }
+              },
+              "text": {
+                "field": "lab",
+                "type": "nominal"
+              }
+            }
+          },
+          {
+            "transform": [
+              {
+                "filter": "datum.day == '2026-01-07' && datum.weeks == 26"
+              },
+              {
+                "calculate": "'7 January 2026'",
+                "as": "lab"
+              }
+            ],
+            "mark": {
+              "type": "text",
+              "fontSize": 13,
+              "fontWeight": 600,
+              "color": "#6b7280",
+              "align": "center",
+              "dy": 24
+            },
+            "encoding": {
+              "x": {
+                "field": "weeks",
+                "type": "quantitative",
+                "axis": {
+                  "title": "Length of the loan, weeks",
+                  "values": [
+                    4,
+                    13,
+                    26,
+                    52
+                  ],
+                  "grid": false
+                },
+                "scale": {
+                  "domain": [
+                    0,
+                    56
+                  ]
+                }
+              },
+              "y": {
+                "field": "v",
+                "type": "quantitative",
+                "axis": {
+                  "title": "% a year",
+                  "tickCount": 5,
+                  "format": ".1f"
+                },
+                "scale": {
+                  "zero": false,
+                  "domain": [
+                    3.2,
+                    5
+                  ]
+                }
+              },
+              "text": {
+                "field": "lab",
+                "type": "nominal"
+              }
+            }
+          },
+          {
+            "transform": [
+              {
+                "filter": "datum.day == '2026-12-24' && datum.weeks == 52"
+              },
+              {
+                "calculate": "format(datum.v,'.1f') + '%'",
+                "as": "lab"
+              }
+            ],
+            "mark": {
+              "type": "text",
+              "fontSize": 13,
+              "fontWeight": 600,
+              "color": "#111827",
+              "align": "center",
+              "dy": -14
+            },
+            "encoding": {
+              "x": {
+                "field": "weeks",
+                "type": "quantitative",
+                "axis": {
+                  "title": "Length of the loan, weeks",
+                  "values": [
+                    4,
+                    13,
+                    26,
+                    52
+                  ],
+                  "grid": false
+                },
+                "scale": {
+                  "domain": [
+                    0,
+                    56
+                  ]
+                }
+              },
+              "y": {
+                "field": "v",
+                "type": "quantitative",
+                "axis": {
+                  "title": "% a year",
+                  "tickCount": 5,
+                  "format": ".1f"
+                },
+                "scale": {
+                  "zero": false,
+                  "domain": [
+                    3.2,
+                    5
+                  ]
+                }
+              },
+              "text": {
+                "field": "lab",
+                "type": "nominal"
+              }
+            }
+          },
+          {
+            "transform": [
+              {
+                "filter": "datum.day == '2026-01-07' && datum.weeks == 52"
+              },
+              {
+                "calculate": "format(datum.v,'.1f') + '%'",
+                "as": "lab"
+              }
+            ],
+            "mark": {
+              "type": "text",
+              "fontSize": 13,
+              "fontWeight": 600,
+              "color": "#6b7280",
+              "align": "center",
+              "dy": -14
+            },
+            "encoding": {
+              "x": {
+                "field": "weeks",
+                "type": "quantitative",
+                "axis": {
+                  "title": "Length of the loan, weeks",
+                  "values": [
+                    4,
+                    13,
+                    26,
+                    52
+                  ],
+                  "grid": false
+                },
+                "scale": {
+                  "domain": [
+                    0,
+                    56
+                  ]
+                }
+              },
+              "y": {
+                "field": "v",
+                "type": "quantitative",
+                "axis": {
+                  "title": "% a year",
+                  "tickCount": 5,
+                  "format": ".1f"
+                },
+                "scale": {
+                  "zero": false,
+                  "domain": [
+                    3.2,
+                    5
+                  ]
+                }
+              },
+              "text": {
+                "field": "lab",
+                "type": "nominal"
+              }
+            }
+          }
+        ]
+      }
+    }
+  ]
+}
