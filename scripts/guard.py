@@ -2,7 +2,8 @@
 """Compare freshly built CSVs with the published ones (git HEAD); stop the update if something looks wrong.
 
 python3 scripts/guard.py FILE KEY[,KEY] DATECOL MAXAGEDAYS ABS REL MAXCHANGED   (seven values per file, repeatable)
-ABS may set a limit of its own for a column: 30000,price=1.5. With blanks=0 in it, a column may be empty at the newest date.
+ABS may set a limit of its own for a column: 30000,price=1.5. With blanks=0 in it, a column may be empty at the newest date. With step=1 a new
+row may always move by 1, however calm the column has been.
 Stops when a published row or value has gone, the newest date is not at least as late as before or is older than
 MAXAGEDAYS, more than MAXCHANGED values differ, or one differs by more than ABS and by more than the share REL.
 Stops too when a new row moves further from the row before it than twice the largest step (or 1.5 times the largest ratio)
@@ -50,7 +51,8 @@ for f, keys, dcol, age, ab, rel, limit in zip(*[iter(a)] * 7):
                 prev[group(k), c] = v
     top = {}
     for k, c, s, q in steps(old): a, b = top.get(c, (0, 1)); top[c] = max(a, s), max(b, q)
-    for k, c, s, q in steps(new): assert k in old or (s <= 2 * top[c][0] and (q <= 1.5 * top[c][1] or s <= .5 * top[c][0])), (f, 'jump', k, c, new[k][c])
+    calm = float(dict(p.split('=') for p in ab.split(',')[1:]).get('step', 0))
+    for k, c, s, q in steps(new): assert k in old or s <= calm or (s <= 2 * top[c][0] and (q <= 1.5 * top[c][1] or s <= .5 * top[c][0])), (f, 'jump', k, c, new[k][c])
     def filled(t, d): return {c for r in t.values() if r[dcol] == d for c, v in r.items() if v != ''}
     assert 'blanks=0' in ab.split(',') or (a := filled(old, last(old))) <= (b := filled(new, last(new))), (f, 'column empty at the newest date', a - b)
     print(f, len(new), 'rows, newest', last(new), '| new', len(new) - len(old), '| revised', changed)

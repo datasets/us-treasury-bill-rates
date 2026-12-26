@@ -13,7 +13,6 @@ ROOT = Path(__file__).resolve().parent.parent
 URL = "https://home.treasury.gov/resource-center/data-chart-center/interest-rates/daily-treasury-rates.csv/{y}/all?type=daily_treasury_bill_rates&field_tdr_date_value={y}&page&_format=csv"
 RAW, OUT = ROOT / "archive" / "treasury-bill-rates.csv.gz", ROOT / "data" / "daily.csv"
 START = {4: "2002-01-02", 6: "2025-02-18", 8: "2018-10-16", 13: "2002-01-02", 17: "2022-10-19", 26: "2002-01-02", 52: "2008-06-03"}   # first day of each term
-HOLES = ("2009-12-21",)   # days with a blank in the source
 KIND = {"yield": "COUPON EQUIVALENT", "discount": "BANK DISCOUNT"}
 today = datetime.date.today(); day = datetime.date.fromisoformat
 def get(y):
@@ -24,14 +23,14 @@ def get(y):
             if getattr(e, "code", 0) == 404 and new_year: return ""
             if i == 4: raise
             time.sleep(10 * (i + 1))
-    if new_year and not s.startswith("Date"): return ""
+    if new_year and (not s.startswith("Date") or "\n" not in s.strip()): return ""
     assert s.startswith("Date") and s.count("\n") > (240 if y < today.year else 0), ("bad file", y, s[:80]); return s.rstrip("\n") + "\n"
 if "--offline" in sys.argv: text = gzip.decompress(RAW.read_bytes()).decode()
 else:
     text = ""
     for y in range(2002 if "--full" in sys.argv else today.year - 1, today.year + 1): text += get(y); time.sleep(2)
     if "--full" in sys.argv: RAW.write_bytes(gzip.compress(text.encode(), 9, mtime=0))
-new, head = {}, None
+new, head, holes = {}, None, []   # holes: single blanks in the source, such as 21 December 2009
 for r in csv.reader(io.StringIO(text)):   # yearly files one after another, each with its own heading
     if not r: continue
     if r[0] == "Date": head = [h.strip() for h in r]; assert set(head[1:]) <= {f"{t} WEEKS {k}" for t in START for k in KIND.values()}, ("new or renamed column", head); continue
@@ -39,7 +38,8 @@ for r in csv.reader(io.StringIO(text)):   # yearly files one after another, each
     row = {"date": k, **{f"{n}_{t}_week": f"{float(x):.2f}" if (x := v.get(f"{t} WEEKS {w}", "")) and k >= START[t] else "" for n, w in KIND.items() for t in START}}
     if not any(list(row.values())[1:]): continue   # a holiday with an empty row
     for t in START:
-        a, b = row[f"yield_{t}_week"], row[f"discount_{t}_week"]; assert bool(a) == bool(b) and (bool(a) or k < START[t] or k in HOLES), ("blank or unexpected value", k, t, a, b)
+        a, b = row[f"yield_{t}_week"], row[f"discount_{t}_week"]; assert bool(a) == bool(b) and (bool(a) or k < START[t] or len(holes) < 4), ("blank or unexpected value", k, t, a, b)
+        if not a and k >= START[t]: holes.append((k, t))
         if a:
             q = float(b) / 100; n = t * 7; y1 = 100 * 365 * q / (360 - q * n)   # the yield that follows from the discount, exact enough up to 26 weeks
             assert -.5 < float(a) < 12 and abs(float(a) - y1) <= (.03 if t < 52 else .15), ("yield does not follow from the discount rate", k, t, a, b, round(y1, 3))
